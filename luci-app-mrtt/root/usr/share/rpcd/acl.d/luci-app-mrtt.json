@@ -1,0 +1,14 @@
+{
+	"luci-app-mrtt": {
+		"description": "Grant access to MRTT tunnel panel",
+		"read": {
+			"uci": ["mrtt"],
+			"ubus": { "service": ["list"] },
+			"file": { "/sbin/ip": ["exec"], "/sbin/logread": ["exec"] }
+		},
+		"write": {
+			"uci": ["mrtt"],
+			"file": { "/etc/init.d/mrtt": ["exec"] }
+		}
+	}
+}
