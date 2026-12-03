@@ -1,0 +1,8 @@
+{
+	"admin/services/mrtt": {
+		"title": "MRTT",
+		"order": 60,
+		"action": { "type": "view", "path": "mrtt/mrtt" },
+		"depends": { "acl": ["luci-app-mrtt"] }
+	}
+}
