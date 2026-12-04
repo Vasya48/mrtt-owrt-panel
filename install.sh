@@ -53,9 +53,10 @@ else
   fi
 fi
 [ "$GOT" = 1 ] || die "no binary"
-MACHINE=$(od -An -tx1 -j18 -N2 /tmp/mrtt-bin/mrtt-client | tr -d ' \n')
-[ "$MACHINE" = b700 ] || warn "ELF machine=$MACHINE (want b700=aarch64)"
-install -m755 /tmp/mrtt-bin/mrtt-client /usr/bin/mrtt-client; rm -rf /tmp/mrtt-bin
+[ -s /tmp/mrtt-bin/mrtt-client ] || die "empty binary"
+cp /tmp/mrtt-bin/mrtt-client /usr/bin/mrtt-client
+chmod 755 /usr/bin/mrtt-client
+rm -rf /tmp/mrtt-bin
 say "deploy files..."
 cp -a "$SRCDIR/luci-app-mrtt/root/." /
 chmod +x /etc/init.d/mrtt /etc/mrtt/net-pre.sh /etc/mrtt/net-post.sh
