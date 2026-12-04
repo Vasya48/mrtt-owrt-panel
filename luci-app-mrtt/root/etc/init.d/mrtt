@@ -9,7 +9,7 @@ resolve_ip() {
 }
 start_service() {
 	config_load mrtt
-	local enabled server port password transport vk jitsi workers obfs tt srtp fp lan_if tun table mtu
+	local enabled server port password transport vk jitsi workers obfs tt srtp fp lan_if tun table mtu rule_pref source_ip
 	config_get enabled global enabled 0; [ "$enabled" = 1 ] || return 0
 	config_get server global server; config_get port global port 46000
 	config_get password global password; config_get transport global transport vk
@@ -17,7 +17,8 @@ start_service() {
 	config_get workers global workers 20; config_get obfs global obfs unified
 	config_get tt global turn_transport udp; config_get srtp global srtp_mode auto
 	config_get fp global fingerprint chrome; config_get lan_if global lan_if br-lan
-	config_get tun global tun_name mrtt0; config_get table global table 100; config_get mtu global mtu 1280
+	config_get tun global tun_name mrtt0; config_get table global table 110; config_get mtu global mtu 1280
+	config_get rule_pref global rule_pref 10060; config_get source_ip global source_ip ''
 	[ -n "$server" ] && [ -n "$password" ] || { echo "mrtt: set server and password"; return 1; }
 	local server_ip; server_ip="$(resolve_ip "$server")"
 	[ -n "$server_ip" ] || { echo "mrtt: cannot resolve $server"; return 1; }
@@ -29,7 +30,7 @@ sysctl -qw net.ipv4.conf.$tun.rp_filter=2
 ip route replace default dev $tun table $table
 HOOK
 	chmod +x /etc/mrtt/tun-up.sh
-	/etc/mrtt/net-pre.sh "$server_ip" "$lan_if" "$table"
+	/etc/mrtt/net-pre.sh "$server_ip" "$lan_if" "$table" "$rule_pref" "$source_ip"
 	procd_open_instance
 	procd_set_param command /usr/bin/mrtt-client
 	procd_append_param command --peer "$server_ip:$port"
@@ -42,7 +43,7 @@ HOOK
 	esac
 	procd_append_param command -n "$workers" --exact-workers
 	procd_append_param command --obfs "$obfs" --turn-transport "$tt" --srtp-mode "$srtp" --fingerprint "$fp"
-	procd_append_param command --listen 127.0.0.1:9000
+	procd_append_param command --listen 127.0.0.1:9001
 	procd_append_param command --tun-uds mrtt_tun --exit-tun "$tun" --exit-hook /etc/mrtt/tun-up.sh
 	procd_set_param env MRTT_PASSWORD="$password"
 	procd_set_param respawn 3600 5 0
@@ -52,9 +53,10 @@ HOOK
 }
 stop_service() {
 	config_load mrtt
-	local server lan_if table server_ip
-	config_get server global server; config_get lan_if global lan_if br-lan; config_get table global table 100
+	local server lan_if table rule_pref source_ip server_ip
+	config_get server global server; config_get lan_if global lan_if br-lan; config_get table global table 110
+	config_get rule_pref global rule_pref 10060; config_get source_ip global source_ip ''
 	server_ip="$(resolve_ip "$server")"
-	[ -n "$server_ip" ] && /etc/mrtt/net-post.sh "$server_ip" "$lan_if" "$table"
+	[ -n "$server_ip" ] && /etc/mrtt/net-post.sh "$server_ip" "$lan_if" "$table" "$rule_pref" "$source_ip"
 }
 service_triggers() { procd_add_reload_trigger "mrtt"; }
